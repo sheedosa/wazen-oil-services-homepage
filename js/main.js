@@ -140,7 +140,10 @@
   if (tabbar) {
     var tabButtons = Array.prototype.slice.call(tabbar.querySelectorAll('[data-tab]'));
     var panels = Array.prototype.slice.call(document.querySelectorAll('[data-panel]'));
+    var panelsWrap = panels.length ? panels[0].parentElement : null;
+    var tabCurrent = 0, tabPinned = false;
     function selectTab(i) {
+      tabCurrent = i;
       tabButtons.forEach(function (btn, idx) {
         var active = idx === i;
         btn.classList.toggle('is-active', active);
@@ -149,17 +152,92 @@
         btn.setAttribute('tabindex', active ? '0' : '-1');
       });
       panels.forEach(function (panel) {
-        panel.classList.toggle('is-active', +panel.getAttribute('data-panel') === i);
+        var on = +panel.getAttribute('data-panel') === i;
+        panel.classList.toggle('is-active', on);
+        // Pinned mode keeps all panels laid out side by side, so the ones
+        // off screen are taken out of the tab order and the reading order.
+        if (tabPinned && !on) panel.setAttribute('inert', ''); else panel.removeAttribute('inert');
       });
+      if (panelsWrap) panelsWrap.style.setProperty('--tab-i', i);
+    }
+
+    /* Desktop: the section pins under the nav and scrolling walks across the
+       three panels, then the page carries on. Phones, tablets and reduced
+       motion keep tap-to-switch tabs. Pinning is skipped when the section is
+       taller than the screen, so nothing is ever cut off. */
+    var pinSec = document.getElementById('company');
+    var pinFrame = pinSec && tabbar.closest('.wrap');
+    var pinMQ = window.matchMedia ? window.matchMedia('(min-width: 861px) and (prefers-reduced-motion: no-preference)') : null;
+    var pinSeg = 0, pinTop = 0, pinPadT = 0, pinLock = null, pinTick = false;
+    function pinTravel() { return pinTop - (pinSec.getBoundingClientRect().top + pinPadT); }
+    function pinOnScroll() {
+      pinTick = false;
+      if (!tabPinned) return;
+      var t = pinTravel();
+      if (pinLock !== null) {
+        // A tab was clicked: wait for the smooth scroll to arrive.
+        if (Math.abs(window.pageYOffset - pinLock.y) < 4 || Date.now() > pinLock.until) pinLock = null;
+        else return;
+      }
+      var i = Math.max(0, Math.min(tabButtons.length - 1, Math.floor(t / pinSeg)));
+      if (i !== tabCurrent) selectTab(i);
+    }
+    function pinSetup() {
+      if (!pinSec || !pinFrame || !pinMQ) return;
+      tabPinned = false;
+      pinSec.classList.remove('tabs-pin'); pinSec.style.minHeight = ''; pinFrame.style.top = '';
+      if (pinMQ.matches) {
+        pinSec.classList.add('tabs-pin');
+        var navEl = document.querySelector('[data-nav]');
+        var navH = navEl ? navEl.offsetHeight : 76;
+        var fh = pinFrame.offsetHeight, vh = window.innerHeight;
+        if (fh <= vh - navH - 32) {
+          var cs = getComputedStyle(pinSec);
+          pinPadT = parseFloat(cs.paddingTop) || 0;
+          pinTop = Math.round(Math.max(navH + 16, navH + (vh - navH - fh) / 2));
+          pinSeg = Math.round(vh * 0.55);
+          pinFrame.style.top = pinTop + 'px';
+          pinSec.style.minHeight = Math.round(fh + pinPadT + (parseFloat(cs.paddingBottom) || 0) + pinSeg * tabButtons.length - pinSeg * 0.35) + 'px';
+          tabPinned = true;
+        } else {
+          pinSec.classList.remove('tabs-pin');
+        }
+      }
+      selectTab(tabCurrent);
+      pinOnScroll();
+    }
+    function goTab(i) {
+      if (tabPinned) {
+        var y = window.pageYOffset - pinTravel() + i * pinSeg + (i ? 2 : 0);
+        var t = pinTravel();
+        // Only take over the scroll when the section is already pinned or near it.
+        if (t > -window.innerHeight && t < pinSeg * tabButtons.length + window.innerHeight) {
+          pinLock = { y: Math.round(y), until: Date.now() + 1200 };
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+      }
+      selectTab(i);
     }
     tabButtons.forEach(function (btn, idx) {
-      btn.addEventListener('click', function () { selectTab(idx); });
+      btn.addEventListener('click', function () { goTab(idx); });
     });
     tabbar.addEventListener('keydown', function (e) {
       var idx = tabButtons.findIndex(function (b) { return b.classList.contains('is-active'); });
-      if (e.key === 'ArrowRight') { selectTab((idx + 1) % tabButtons.length); tabButtons[(idx + 1) % tabButtons.length].focus(); }
-      if (e.key === 'ArrowLeft') { selectTab((idx - 1 + tabButtons.length) % tabButtons.length); tabButtons[(idx - 1 + tabButtons.length) % tabButtons.length].focus(); }
+      var n = tabButtons.length;
+      if (e.key === 'ArrowRight') { goTab((idx + 1) % n); tabButtons[(idx + 1) % n].focus({ preventScroll: true }); }
+      if (e.key === 'ArrowLeft') { goTab((idx - 1 + n) % n); tabButtons[(idx - 1 + n) % n].focus({ preventScroll: true }); }
     });
+    if (pinSec && pinFrame && pinMQ) {
+      pinSetup();
+      window.addEventListener('scroll', function () {
+        if (tabPinned && !pinTick) { pinTick = true; requestAnimationFrame(pinOnScroll); }
+      }, { passive: true });
+      var pinRz;
+      window.addEventListener('resize', function () { clearTimeout(pinRz); pinRz = setTimeout(pinSetup, 150); });
+      window.addEventListener('load', pinSetup);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(pinSetup);
+      if (pinMQ.addEventListener) pinMQ.addEventListener('change', pinSetup);
+    }
   }
 
   /* ---------- Company page: timeline ---------- */
@@ -540,4 +618,72 @@
     }, { passive: true });
     track();
   }
+})();
+
+
+/* ---------- Project photo sliders (Dec 2026) ----------
+   Every project card with more than one photo becomes a small slider:
+   swipe or scroll sideways, arrows, dots, arrow keys. Adding a photo later
+   only means adding another <img> inside .case-media. */
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  Array.prototype.forEach.call(document.querySelectorAll('.case-media'), function (media) {
+    var imgs = Array.prototype.slice.call(media.querySelectorAll('img'));
+    if (imgs.length < 2) return;
+    var card = media.closest('.case');
+    var title = card && card.querySelector('h3') ? card.querySelector('h3').textContent.trim() : 'Project';
+    var track = document.createElement('div');
+    track.className = 'case-track'; track.tabIndex = 0;
+    track.setAttribute('role', 'group'); track.setAttribute('aria-roledescription', 'carousel');
+    track.setAttribute('aria-label', title + ' photos');
+    imgs.forEach(function (img, i) {
+      var slide = document.createElement('div');
+      slide.className = 'case-slide';
+      slide.setAttribute('role', 'group');
+      slide.setAttribute('aria-label', 'Photo ' + (i + 1) + ' of ' + imgs.length);
+      slide.appendChild(img); track.appendChild(slide);
+    });
+    media.appendChild(track); media.classList.add('is-slider');
+    var idx = 0;
+    function mk(cls, label, html) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label); b.innerHTML = html;
+      media.appendChild(b); return b;
+    }
+    var arrow = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var prev = mk('case-nav case-nav--prev', 'Previous photo', arrow);
+    var next = mk('case-nav case-nav--next', 'Next photo', arrow);
+    var dots = document.createElement('div'); dots.className = 'case-dots';
+    var dotBtns = imgs.map(function (_, i) {
+      var d = document.createElement('button');
+      d.type = 'button'; d.className = 'case-dot'; d.setAttribute('aria-label', 'Show photo ' + (i + 1));
+      d.addEventListener('click', function () { go(i); });
+      dots.appendChild(d); return d;
+    });
+    media.appendChild(dots);
+    function paint() {
+      prev.disabled = idx === 0; next.disabled = idx === imgs.length - 1;
+      dotBtns.forEach(function (d, i) { if (i === idx) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+    }
+    function go(i) {
+      i = Math.max(0, Math.min(imgs.length - 1, i));
+      track.scrollTo({ left: i * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    prev.addEventListener('click', function () { go(idx - 1); });
+    next.addEventListener('click', function () { go(idx + 1); });
+    track.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(idx + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
+    });
+    var st = false;
+    track.addEventListener('scroll', function () {
+      if (st) return; st = true;
+      requestAnimationFrame(function () {
+        st = false;
+        var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+        if (i !== idx) { idx = i; paint(); }
+      });
+    }, { passive: true });
+    paint();
+  });
 })();

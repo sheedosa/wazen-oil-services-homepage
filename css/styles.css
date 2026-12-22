@@ -2282,3 +2282,103 @@ header.co-hero .co-hero-intro { text-shadow: 0 1px 16px rgba(10,12,15,.5); }
 /* Capabilities on phones: the white index bar meets the hero directly
    (a 40px strip of page grey sat between them). */
 @media (max-width: 960px) { .cap-console { padding-top: 0; } }
+
+/* ======================================================================
+   3.2 client action list, 22 Dec 2026
+   ====================================================================== */
+
+/* 1.1 Homepage tabs: pinned horizontal walk-through on desktop.
+   .tabs-pin is added by main.js only above 860px, without reduced motion,
+   and only when the whole section fits on screen. */
+#company.tabs-pin > .wrap { position: sticky; }
+#company.tabs-pin .tab-panels { display: flex; align-items: flex-start; overflow: hidden; }
+#company.tabs-pin .tab-panel {
+  display: block; flex: 0 0 100%; min-width: 0; opacity: 0;
+  transform: translateX(calc(var(--tab-i, 0) * -100%));
+  transition: transform .7s cubic-bezier(.22,.61,.36,1), opacity .45s ease;
+}
+#company.tabs-pin .tab-panel.is-active { opacity: 1; }
+#company.tabs-pin .tab-panel, #company.tabs-pin .tab-panel .tab-intro > *, #company.tabs-pin .tab-panel .tab-card { animation: none; }
+
+/* 1.3 Company hero: text on the lower baseline like the other pages, the
+   two figures 1.5x larger (596x272 -> 894x408 at 1440). The text column is
+   narrowed so the headline and intro stay clear of the figures. */
+@media (min-width: 861px) {
+  header.co-hero--company, header.co-hero--company .co-hero-inner { min-height: clamp(640px, 54vw, 780px); }
+  header.co-hero--company .co-hero-inner {
+    align-items: flex-end; padding-top: calc(var(--nav-h) + 40px); padding-bottom: clamp(48px, 5vw, 72px);
+  }
+  header.co-hero--company .co-hero-text { width: 47%; max-width: 600px; }
+  header.co-hero--company h1 { font-size: clamp(38px, 4.3vw, 62px); line-height: 1.02; max-width: none; }
+  header.co-hero--company .co-hero-intro { max-width: clamp(290px, 28vw, 440px); font-size: 16px; line-height: 1.55; margin-top: 18px; }
+  header.co-hero--company .co-hero-fg { top: auto; bottom: 0; height: clamp(280px, 28.4vw, 408px); width: min(62vw, 894px); }
+  header.co-hero--company .co-hero-fg img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; object-position: right bottom; }
+}
+@media (max-width: 860px) {
+  /* Stacked layout: the figures already span the text width, so they grow to
+     the full width of the screen (the most a phone allows). */
+  header.co-hero--company .co-hero-fg--wide {
+    width: calc(100% + 2 * clamp(20px, 4vw, 56px)); margin-left: calc(-1 * clamp(20px, 4vw, 56px));
+  }
+}
+
+/* 1.7 Global Partnerships logo slider: chips and logos 25% larger
+   (170x72 -> 212x90), and half the space before the next section. */
+.gp-trust .client-chip { width: 212px; height: 90px; padding: 17px 25px; }
+.gp-trust .clients-inner { padding-bottom: 20px; }
+.gp-trust + .gp-section { padding-top: 41px; }
+@media (min-width: 961px) {
+  .gp-trust .clients-inner { padding-bottom: 28px; }
+  .gp-trust + .gp-section { padding-top: 41px; }
+}
+
+/* 1.8 Projects hero: the figure 1.2x larger (360x501 -> 432x601 at 1440),
+   still standing on the bottom right. The hero is a little taller on small
+   laptops so his helmet stays below the menu bar. */
+@media (min-width: 861px) {
+  header.co-hero--projects, header.co-hero--projects .co-hero-inner { min-height: clamp(640px, 50vw, 700px); }
+  header.co-hero--projects .co-hero-fg { top: calc(var(--nav-h) + 8px); height: auto; }
+  header.co-hero--projects .co-hero-fg img { height: min(100%, 601px); width: auto; max-width: none; max-height: none; }
+}
+@media (max-width: 860px) {
+  header.co-hero--projects .co-hero-fg:not(.co-hero-fg--wide) { height: 348px; }
+  header.co-hero--projects .co-hero-fg img { height: 100%; width: auto; max-width: none; max-height: none; }
+}
+@media (max-width: 400px) { header.co-hero--projects .co-hero-fg:not(.co-hero-fg--wide) { height: 312px; } }
+
+/* 1.10 Project photo sliders (built by main.js from the <img>s in .case-media). */
+.case-media.is-slider .case-track {
+  position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.case-media.is-slider .case-track::-webkit-scrollbar { display: none; }
+.case-media.is-slider .case-track:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
+.case-slide { position: relative; flex: 0 0 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
+.case-media.is-slider img, .case-media.is-slider img + img { opacity: 1; }
+.js .case-media.is-slider img[loading="lazy"]:not(.is-loaded) { opacity: 0; }
+.case-nav {
+  position: absolute; top: 50%; z-index: 2; width: 40px; height: 40px; margin-top: -20px; padding: 0;
+  display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%;
+  background: rgba(17,20,24,.62); color: #fff; cursor: pointer;
+  transition: opacity .2s ease, background-color .2s ease;
+}
+.case-nav--prev { left: 10px; } .case-nav--prev svg { transform: rotate(180deg); }
+.case-nav--next { right: 10px; }
+.case-nav:hover { background: rgba(17,20,24,.85); }
+.case-nav:focus-visible, .case-dot:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.case-nav:disabled { opacity: 0; pointer-events: none; }
+@media (hover: hover) {
+  .case-media.is-slider .case-nav:not(:disabled) { opacity: 0; }
+  .case-media.is-slider:hover .case-nav:not(:disabled), .case-media.is-slider:focus-within .case-nav:not(:disabled) { opacity: 1; }
+}
+.case-dots { position: absolute; left: 0; right: 0; bottom: 4px; z-index: 2; display: flex; justify-content: center; pointer-events: none; }
+.case-dot { pointer-events: auto; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.case-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.6); box-shadow: 0 0 0 1px rgba(17,20,24,.35); transition: transform .2s ease, background-color .2s ease; }
+.case-dot[aria-current="true"]::before { background: #fff; transform: scale(1.35); }
+@media (prefers-reduced-motion: reduce) { .case-nav, .case-dot::before { transition: none; } }
+
+/* 1.13 Contact form: text boxes half as tall (58 -> 29px), message box
+   170 -> about 85px. Type size unchanged. Phones keep a 40px tap height. */
+.contact-form .field input { padding: 3px 12px; min-height: 29px; height: 29px; line-height: 1.3; }
+.contact-form .field textarea { padding: 8px 12px; min-height: 85px; height: 85px; line-height: 1.45; }
+@media (max-width: 760px) { .contact-form .field input { min-height: 40px; height: 40px; padding: 8px 12px; } }
