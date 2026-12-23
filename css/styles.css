@@ -2300,17 +2300,18 @@ header.co-hero .co-hero-intro { text-shadow: 0 1px 16px rgba(10,12,15,.5); }
 #company.tabs-pin .tab-panel.is-active { opacity: 1; }
 #company.tabs-pin .tab-panel, #company.tabs-pin .tab-panel .tab-intro > *, #company.tabs-pin .tab-panel .tab-card { animation: none; }
 
-/* 1.3 Company hero: text on the lower baseline like the other pages, the
-   two figures 1.5x larger (596x272 -> 894x408 at 1440). The text column is
-   narrowed so the headline and intro stay clear of the figures. */
+/* 1.3 Company hero (revised 23 Dec): same height and title size as the
+   Projects and Global Partnerships heroes (700px and 76px at 1440), text on
+   the lower baseline, figures 1.5x. The intro stays left of the figures. */
 @media (min-width: 861px) {
-  header.co-hero--company, header.co-hero--company .co-hero-inner { min-height: clamp(640px, 54vw, 780px); }
+  header.co-hero--company, header.co-hero--company .co-hero-inner { min-height: clamp(640px, 50vw, 700px); }
   header.co-hero--company .co-hero-inner {
-    align-items: flex-end; padding-top: calc(var(--nav-h) + 40px); padding-bottom: clamp(48px, 5vw, 72px);
+    align-items: flex-end; padding-top: calc(var(--nav-h) + 20px); padding-bottom: clamp(40px, 4.4vw, 64px);
   }
-  header.co-hero--company .co-hero-text { width: 47%; max-width: 600px; }
-  header.co-hero--company h1 { font-size: clamp(38px, 4.3vw, 62px); line-height: 1.02; max-width: none; }
-  header.co-hero--company .co-hero-intro { max-width: clamp(290px, 28vw, 440px); font-size: 16px; line-height: 1.55; margin-top: 18px; }
+  header.co-hero--company .co-hero-text { width: 74%; max-width: 980px; }
+  header.co-hero--company h1 { font-size: clamp(44px, 5.3vw, 80px); line-height: 1.0; letter-spacing: -.01em; max-width: 13ch; }
+  header.co-hero--company .co-hero-label { margin-bottom: 12px; }
+  header.co-hero--company .co-hero-intro { max-width: clamp(290px, 28vw, 420px); font-size: 15.5px; line-height: 1.5; margin-top: 14px; }
   header.co-hero--company .co-hero-fg { top: auto; bottom: 0; height: clamp(280px, 28.4vw, 408px); width: min(62vw, 894px); }
   header.co-hero--company .co-hero-fg img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; object-position: right bottom; }
 }
@@ -2377,8 +2378,15 @@ header.co-hero .co-hero-intro { text-shadow: 0 1px 16px rgba(10,12,15,.5); }
 .case-dot[aria-current="true"]::before { background: #fff; transform: scale(1.35); }
 @media (prefers-reduced-motion: reduce) { .case-nav, .case-dot::before { transition: none; } }
 
-/* 1.13 Contact form: text boxes half as tall (58 -> 29px), message box
-   170 -> about 85px. Type size unchanged. Phones keep a 40px tap height. */
-.contact-form .field input { padding: 3px 12px; min-height: 29px; height: 29px; line-height: 1.3; }
-.contact-form .field textarea { padding: 8px 12px; min-height: 85px; height: 85px; line-height: 1.45; }
-@media (max-width: 760px) { .contact-form .field input { min-height: 40px; height: 40px; padding: 8px 12px; } }
+/* 1.11 / 1.12 Careers and Contact heroes (23 Dec): the supplied photos are
+   full rectangular photos, so they are the hero background behind the usual
+   shade, with no cut-out figure. Same height and text position as Projects
+   and Global Partnerships. */
+header.co-hero--photo .co-hero-bg img { object-position: center 62%; }
+header.co-hero--contact.co-hero--photo .co-hero-bg img { object-position: 62% 35%; }
+@media (max-width: 860px) {
+  header.co-hero--photo, header.co-hero--photo .co-hero-inner { min-height: 560px; }
+  header.co-hero--photo .co-hero-scrim { background: linear-gradient(180deg, rgba(14,17,21,.82) 0%, rgba(14,17,21,.62) 38%, rgba(14,17,21,.12) 70%, rgba(14,17,21,.1) 100%); }
+  header.co-hero--team .co-hero-bg img { object-position: 58% 100%; }
+  header.co-hero--contact.co-hero--photo .co-hero-bg img { object-position: 64% 40%; }
+}
